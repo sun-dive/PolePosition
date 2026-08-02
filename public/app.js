@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the Business Source License 1.1 (see LICENSE).
 /* Pole Position — Phase 1 editor: chapters + Markdown + live preview + localStorage autosave.
    (Phase 2 adds Claude writing assist, Phase 3 fal images + cover, Phase 4 EPUB export, Phase 5 mint.) */
 const LEGACY_KEY = 'polepos:draft' // pre-projects single draft (migrated once into a project)

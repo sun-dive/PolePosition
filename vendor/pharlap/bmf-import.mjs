@@ -1,3 +1,4 @@
+// © BSV Association — Licensed under the Open BSV License Version 6 (see LICENSE).
 // Import-from-mint: fetch a collection tx by txid and recover its (decrypted, decompressed) content,
 // reusing PharLap's PROVEN on-chain decoders (vendored alongside). Mirrors PharLap
 // src/app.ts:fetchCollectionContent — Tier-1 keyless unwrap, self-verifying against the on-chain commitment.

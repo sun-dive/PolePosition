@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the Business Source License 1.1 (see LICENSE).
 /* Pole Position — Rich (WYSIWYG) editing, bundled to public/editor.bundle.js by build-editor.mjs.
    Wraps Milkdown's Crepe editor and exposes a tiny global API the vanilla app.js drives.
    Markdown stays the canonical format: mount(md) → edit visually → getMarkdown() returns clean MD. */

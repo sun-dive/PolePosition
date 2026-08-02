@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the Business Source License 1.1 (see LICENSE).
 // Pole Position — Electron desktop shell.
 //
 // This does NOT rewrite the app: it boots the existing local server (../server.mjs) inside Electron's main

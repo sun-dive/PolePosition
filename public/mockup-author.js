@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the Business Source License 1.1 (see LICENSE).
 // Product-mockup authoring (Pole Position). Compose a design onto a reusable prop, preview live via the shared
 // renderer (mockup-render.js), and export a bundle (prop images + a recipe) for PharLap to mint. Classic script,
 // loaded AFTER app.js + mockup-render.js — reuses app.js globals (makeZip, triggerDownload) and

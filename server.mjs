@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the Business Source License 1.1 (see LICENSE).
 // Pole Position — local-first NFT content-creation studio.
 // Serves the editor (public/) and proxies AI calls. Writing runs on the Claude Agent SDK using YOUR
 // Claude subscription (the creds under ~/.claude) — NOT a pay-as-you-go API key.

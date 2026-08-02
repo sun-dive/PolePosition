@@ -1,0 +1,52 @@
+Pole Position — NOTICE
+Copyright © 2026 sun-dive
+
+This product depends on third-party software. None of it is our code, and none
+of its source is committed to this repository — these packages are installed
+from npm into node_modules and are either bundled at build time or run at
+runtime. They are used unmodified under their own licences and credited here.
+Per-file licences for our own code, and the full texts we author under, are in
+LICENSE.
+
+-------------------------------------------------------------------------------
+
+@bsv/sdk — the BSV SDK (BRC-100 wallet SDK)
+    © BSV Blockchain Association. Licensed under the Open BSV License.
+    Called by the vendored PharLap decoders and bundled at build time by
+    build-vendor.mjs into vendor/pharlap/bmf-import.bundle.mjs (a generated,
+    git-ignored file). We do NOT port or modify it.
+    Source: https://github.com/bitcoin-sv/ts-sdk
+
+@milkdown/crepe — Milkdown "Crepe" WYSIWYG editor (with ProseMirror et al.)
+    © the Milkdown authors. Licensed under the MIT License.
+    Bundled at build time by build-editor.mjs into public/editor.bundle.js/.css
+    (generated, git-ignored). Includes transitive dependencies (ProseMirror,
+    remark, etc.), each under their own permissive licences.
+    Source: https://github.com/Milkdown/milkdown
+
+@anthropic-ai/claude-agent-sdk — Anthropic Claude Agent SDK
+    © Anthropic. Proprietary — used under Anthropic's terms (see the package's
+    own licence). A runtime dependency of server.mjs (the AI writing features);
+    run from node_modules, not bundled or modified.
+    Source: https://github.com/anthropics/claude-agent-sdk-typescript
+
+esbuild (© Evan Wallace, MIT) and electron / electron-builder (© OpenJS
+Foundation & contributors, MIT) — build and packaging tooling only; not shipped
+as our source.
+
+-------------------------------------------------------------------------------
+
+Provenance
+    PolePosition-codebase.tar.gz
+    SHA-256  4ae2efd4aea053e6ac919ddce699b9f56ed9ef6f24e4d9525b787ad2f80f6b98
+
+    Timestamped on the BSV blockchain by a two-transaction genesis mint —
+    All Rights Reserved, unencrypted, authored by sun-dive:
+      TX1  8ab44a9698a5def8f1cbac21fb39f995ce10d5fbe92f06a4b9212ca1cd22e92f
+      TX2  2d87dbb023a44d3f77f875f85f66c13678520f125294eb960ce9ebf445857998
+
+    The generated bundles (editor + vendor) and node_modules are excluded — they
+    rebuild from source. Anyone can hash the archive pulled from chain and match
+    the SHA-256 above. (The on-chain copy of this NOTICE predates the mint, so it
+    carries no txid — the authoritative record is this repository plus the
+    transactions above.)

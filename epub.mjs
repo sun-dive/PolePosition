@@ -1,3 +1,4 @@
+// Pole Position — © 2026 sun-dive — Licensed under the MIT License (see LICENSE).
 // epub.mjs — build a valid EPUB 3 from a Pole Position book, with zero external deps.
 // Markdown → XHTML (matches the editor's md()), embeds the cover (data URL) + inline art
 // (public/art files referenced as art/<file>), and packs a spec-correct zip (mimetype stored first).
