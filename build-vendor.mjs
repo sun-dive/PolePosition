@@ -10,7 +10,7 @@ await esbuild.build({
   platform: 'node',
   target: 'node20',
   outfile: 'vendor/pharlap/bmf-import.bundle.mjs', // @bsv/sdk inlined → no runtime dependency, asar-safe
-  banner: { js: '/* Pole Position vendor bundle — © 2026 sun-dive · Open BSV v6 (see LICENSE). Bundles @bsv/sdk (BRC-100 wallet SDK) © BSV Association, Open BSV — see NOTICE. Not our code; bundled + called, not ported. */' },
+  banner: { js: '/* Pole Position vendor bundle — © 2026 sun-dive · Apache License 2.0 (see LICENSE). Bundles @bsv/sdk (BRC-100 wallet SDK) © BSV Association, Open BSV — see NOTICE. Not our code; bundled + called, not ported. */' },
   logLevel: 'info'
 })
 
