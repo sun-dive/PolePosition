@@ -6,7 +6,7 @@ Pole Position is the **create** corner of the trinity: **[Phar Lap](https://smar
 
 ## Block Media Format (BMF & BMC)
 
-Pole Position is the authoring tool for **Block Media Format** — an open format for composable, on-chain-native video ([spec](https://github.com/sun-dive/block-media-format), proposed [BRC-145](https://github.com/bsv-blockchain/BRCs/pull/177)):
+Pole Position is the authoring tool for **Block Media Format** — an open format for composable, on-chain-native video ([spec](https://github.com/sun-dive/block-media-format), [BRC-224](https://github.com/bsv-blockchain/BRCs/blob/master/apps/0224.md)):
 
 - A **`.bmf`** manifest expresses a video not as one opaque file but as a small **timeline of media references** — each scene/loop minted once on-chain, provenanced, and reusable many times. No new codec: it carries standard WebP/FLAC/MP3.
 - A **`.bmc`** container bundles a `.bmf` with its media (or a **set** of independently-addressable atoms) into one portable, mintable file.
@@ -69,7 +69,7 @@ The loop closes on-chain: mint a release in Phar Lap, then pull its components b
 
 - **[Phar Lap](https://smartnfts.com)** — the SMART NFT wallet + covenant mint engine ([repo](https://github.com/sun-dive/PharLap)).
 - **[Big Red](https://nft.sale)** — the SMART NFT sales ring / resale catalog ([repo](https://github.com/sun-dive/BigRed)).
-- **[Block Media Format](https://github.com/sun-dive/block-media-format)** — the open BMF/BMC spec ([`docs/BMF-SPEC.md`](./docs/BMF-SPEC.md), proposed BRC-145).
+- **[Block Media Format](https://github.com/sun-dive/block-media-format)** — the open BMF/BMC spec ([`docs/BMF-SPEC.md`](./docs/BMF-SPEC.md), BRC-224).
 
 ## Status
 
