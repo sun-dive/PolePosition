@@ -2178,7 +2178,7 @@ async function generateArt () {
   const style = $('artStyle').value.trim()
   const { aspect, px, crop } = parseShape($('artAspect').value)
   const frame = aspect === '16:9' ? 'Full-bleed wide landscape composition that fills the entire frame edge to edge — no empty side margins, not a small centred motif.'
-    : aspect === '3:4' ? 'Full-bleed tall portrait composition that fills the frame top to bottom.'
+    : aspect === '3:4' || aspect === '9:16' ? 'Full-bleed tall portrait composition that fills the frame top to bottom.'
     : 'Full-bleed composition that fills the entire square frame.'
   const cropNote = crop ? '\n\nKeep the title, main subject and author name centred with clear left and right margins — the sides will be trimmed to A4 proportions.' : ''
   const prompt = `${base}${style ? `\n\nArt style (apply consistently): ${style}` : ''}\n\n${frame}${cropNote}`
