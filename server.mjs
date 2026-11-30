@@ -1061,7 +1061,7 @@ const server = createServer(async (req, res) => {
       const videoModel = VIDEO_MODELS[body.videoModel] || FAL_VIDEO_MODEL // allowlist: 'kling' | 'veo'
       const { buffer: mp4, master } = await falImageToVideo({ image: body.image, prompt, model: videoModel })
       const out = await mp4ToAnimatedImage(mp4)
-      return sendJson(res, 200, { ...out, master })
+      return sendJson(res, 200, { ...out, mp4: 'data:video/mp4;base64,' + mp4.toString('base64'), master })
     } catch (e) {
       return sendJson(res, 502, { error: e.message || 'animation failed' })
     }

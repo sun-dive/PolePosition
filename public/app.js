@@ -2256,6 +2256,7 @@ function useArtAsCover () {
 }
 // Animate THIS image → a short looping WebP (fal image→video). For animated covers / FLAC art.
 let artAnimData = ''
+let artAnimMp4 = '' // the image-to-video model's own MP4, as a data URL
 async function animateArt () {
   if (!artData) { $('artAnimStatus').textContent = 'Generate or open an image first.'; return }
   const prompt = $('artAnimPrompt').value.trim()
@@ -2265,6 +2266,7 @@ async function animateArt () {
     const data = await r.json().catch(() => ({}))
     if (!r.ok) { $('artAnimStatus').textContent = data.error || ('Error ' + r.status); return }
     artAnimData = data.dataUrl; $('artAnimImg').src = artAnimData; $('artAnimResult').hidden = false
+    artAnimMp4 = data.mp4 || ''; $('artAnimDownloadMp4').hidden = !artAnimMp4
     $('artAnimStatus').textContent = 'Done (' + (data.ext || 'webp') + ', native res) — download for an animated cover; shrink on export.' + masterNote(data.master)
   } catch (e) { $('artAnimStatus').textContent = 'Request failed — is the server running? ' + e.message }
   finally { $('artAnimate').disabled = false }
@@ -2274,6 +2276,17 @@ function downloadArtAnim () {
   const ext = artAnimData.slice(5, artAnimData.indexOf(';')).split('/')[1] || 'webp'
   const a = document.createElement('a'); a.href = artAnimData
   a.download = (book.title || 'art').replace(/[^\w.-]+/g, '_') + '-animated.' + ext; a.click()
+}
+// The MP4 as the model made it. Saved through a Blob URL: a multi-MB data: URL can be too long for a link.
+function downloadArtAnimMp4 () {
+  if (!artAnimMp4) return
+  const bin = atob(artAnimMp4.slice(artAnimMp4.indexOf(',') + 1))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
+  const a = document.createElement('a'); a.href = url
+  a.download = (book.title || 'art').replace(/[^\w.-]+/g, '_') + '-animated.mp4'; a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 // Motion presets + a Claude "suggest motion" — help write the animate prompt (subtle, loop-friendly).
 const ANIM_TEMPLATES = [
@@ -2395,6 +2408,7 @@ $('artDownload').onclick = downloadArt
 $('artBanner').onclick = downloadBannerJpeg
 $('artAnimate').onclick = animateArt
 $('artAnimDownload').onclick = downloadArtAnim
+$('artAnimDownloadMp4').onclick = downloadArtAnimMp4
 $('artAnimSuggest').onclick = suggestMotion
 $('artAnimTemplate').onchange = e => { if (e.target.value) $('artAnimPrompt').value = e.target.value } // sticky: keep the chosen preset shown
 $('artPurpose').onchange = e => { if (e.target.value === 'cover' && !$('artPrompt').value.trim()) $('artPrompt').value = DEFAULT_COVER_PROMPT }
