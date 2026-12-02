@@ -293,11 +293,14 @@ async function falImage ({ prompt, model, aspectRatio, width, height, imageUrls,
 // go-to when Kling over-dramatizes motion (better prompt-following); it gets generate_audio:false since
 // these are silent visual loops. Client sends a key ('kling'|'veo'); anything else falls back to Kling.
 const VIDEO_MODELS = { kling: FAL_VIDEO_MODEL, veo: 'fal-ai/veo3.1/fast/image-to-video' }
-async function falImageToVideo ({ image, prompt, model }) {
+// endOnStart: the clip ends on the same image it starts from, so clips made from one image join without a jump.
+// Kling 2.5 Turbo Pro takes the end image as tail_image_url; Veo's image-to-video endpoint takes none.
+async function falImageToVideo ({ image, prompt, model, endOnStart }) {
   const key = process.env.FAL_API_KEY
   if (!key) throw new Error('FAL_API_KEY isn’t set — add it to your local .env to animate.')
   const endpoint = model || FAL_VIDEO_MODEL
-  const input = { image_url: image, prompt, ...(endpoint.includes('veo') ? { generate_audio: false } : {}) }
+  if (endOnStart && endpoint.includes('veo')) throw new Error('Veo takes no end image here: choose Kling to end on this image.')
+  const input = { image_url: image, prompt, ...(endpoint.includes('veo') ? { generate_audio: false } : {}), ...(endOnStart ? { tail_image_url: image } : {}) }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 300000) // video generation can take a minute or two
   let res
@@ -1059,7 +1062,7 @@ const server = createServer(async (req, res) => {
       : 'Subtle, gentle ambient motion — slow drift, faint flicker — a calm, seamless loop. Keep the composition stable.'
     try {
       const videoModel = VIDEO_MODELS[body.videoModel] || FAL_VIDEO_MODEL // allowlist: 'kling' | 'veo'
-      const { buffer: mp4, master } = await falImageToVideo({ image: body.image, prompt, model: videoModel })
+      const { buffer: mp4, master } = await falImageToVideo({ image: body.image, prompt, model: videoModel, endOnStart: body.endOnStart === true })
       const out = await mp4ToAnimatedImage(mp4)
       return sendJson(res, 200, { ...out, mp4: 'data:video/mp4;base64,' + mp4.toString('base64'), master })
     } catch (e) {
