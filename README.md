@@ -35,7 +35,7 @@ Runs on your own Claude via the **Claude Agent SDK** — **no API key is needed 
 
 AI images use **fal.ai** (its own `FAL_API_KEY` in a local `.env`); Claude writes the optimized prompt on your subscription first.
 
-- **🎨 Cover** — describe it → generate (nano-banana), portrait 2:3 (book) or square 1:1 (music). Refine in place, open from disk, or **🎬 Animate** a still into a short looping cover.
+- **🎨 Cover** — describe it → generate (GPT Image 2.5 Sunburst), portrait 2:3 (book) or square 1:1 (music). Refine in place, open from disk, or **🎬 Animate** a still into a short looping cover.
 - **🖼️ Chapter art** — a per-book house style for consistent illustrations, plus a banner-JPEG export.
 
 ## Media production — Block Media Format authoring

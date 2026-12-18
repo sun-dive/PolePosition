@@ -538,10 +538,10 @@ const DEFAULT_COVER_PROMPT = `Premium book-cover illustration, portrait orientat
 // The has-cover indicator now lives on the single 🎨 Art button (book cover is set from that unified tool).
 function updateCoverButton () { $('btnArt').classList.toggle('has-cover', !!book.cover) }
 // A shape-selector value like "1:1@800" means: generate at aspect 1:1, then resize the result to 800×800.
-// (fal's nano-banana works by aspect ratio, not pixels — so exact sizes are a client-side downscale.)
+// (The server is asked for a shape and a resolution tier, not pixels, so exact sizes are a client-side downscale.)
 function parseShape (v) {
   v = String(v || '')
-  // nano-banana has no A4 ratio → generate the nearest wider portrait (3:4) then crop the SIDES to A4 (210:297),
+  // A4 is no shape the server is sent → generate the nearest wider portrait (3:4) then crop the SIDES to A4 (210:297),
   // which trims only left/right background, never the (centred) title or author.
   if (v === 'A4') return { aspect: '3:4', px: 0, crop: [210, 297] }
   const [aspect, px] = v.split('@'); return { aspect: aspect || '2:3', px: px ? parseInt(px, 10) : 0, crop: null }
@@ -2170,7 +2170,7 @@ async function optimizeArtPrompt () {
   } catch (e) { $('artOptStatus').textContent = 'Request failed — is the server running? ' + e.message }
   finally { $('artOptimize').disabled = false }
 }
-// Nano Banana 2 native output resolution (0.5K/1K/2K/4K). Default 2K (~1080p) for reusable atoms.
+// Output resolution tier (0.5K/1K/2K/4K), made natively, not upscaled. Default 2K (about 4 million pixels) for reusable atoms.
 const artRes = () => ($('artRes') ? $('artRes').value : '2K')
 async function generateArt () {
   const base = $('artPrompt').value.trim()
@@ -2431,7 +2431,7 @@ $('artFile').onchange = e => {
   rd.onload = () => { artData = rd.result; artOrig = artData; $('artImg').src = artData; $('artResult').hidden = false; $('artStatus').textContent = 'Image loaded — insert or refine it.' }
   rd.readAsDataURL(f); e.target.value = ''
 }
-/* ---- Merge two images into one (nano-banana/edit multi-image composite) ---- */
+/* ---- Merge two images into one (the edit model, given both images) ---- */
 let mergeA = null, mergeB = null
 function wireMergeSlot (pickId, fileId, thumbId, set) {
   $(pickId).onclick = () => $(fileId).click()

@@ -133,14 +133,14 @@ if (process.env.ANTHROPIC_API_KEY) {
   delete process.env.ANTHROPIC_API_KEY
 }
 const MODEL = process.env.CLAUDE_MODEL || undefined // optional, e.g. claude-opus-4-8; default = subscription default
-const FAL_MODEL = process.env.FAL_MODEL || 'fal-ai/nano-banana-2' // image model — Nano Banana 2: native 0.5K/1K/2K/4K, true 16:9 (override via .env)
+const FAL_MODEL = process.env.FAL_MODEL || 'openai/gpt-image-2.5/sunburst/text-to-image' // image model: GPT Image 2.5 Sunburst, exact pixel sizes (override via .env)
 // Image-to-video model for "Animate cover". veo2 is confirmed-working but ~$0.50/sec; override FAL_VIDEO_MODEL
 // in .env with a cheaper fast variant (Kling Turbo / Hailuo Fast / LTX) — endpoint id from fal.ai/explore.
 const FAL_VIDEO_MODEL = process.env.FAL_VIDEO_MODEL || 'fal-ai/veo2/image-to-video'
 
 const SYSTEM = 'You are a skilled co-author helping write an ebook. Write engaging, clear prose that matches the existing tone and style. Output ONLY the requested content as Markdown — no preamble, no explanations, no meta-commentary, no surrounding quotes.'
 
-const IMG_PROMPT_SYSTEM = 'You are an expert prompt engineer for the fal.ai nano-banana (Google Gemini) text-to-image model, specializing in premium ebook covers and book illustrations. Given a short description, write ONE vivid, well-structured image prompt (3–6 sentences) covering subject and composition, art style, lighting, colour palette, and mood. For any words that must appear in the image, quote the EXACT text in double quotes and call for crisp, legible, well-kerned lettering. Aim for professional, marketable results. Output ONLY the final prompt — no preamble, no surrounding quotes, no commentary.'
+const IMG_PROMPT_SYSTEM = 'You are an expert prompt engineer for a text-to-image model, specializing in premium ebook covers and book illustrations. Given a short description, write ONE vivid, well-structured image prompt (3–6 sentences) covering subject and composition, art style, lighting, colour palette, and mood. For any words that must appear in the image, quote the EXACT text in double quotes and call for crisp, legible, well-kerned lettering. Aim for professional, marketable results. Output ONLY the final prompt — no preamble, no surrounding quotes, no commentary.'
 const ANIM_PROMPT_SYSTEM = 'You write MOTION prompts for an image-to-video model that animates a STILL image into a SHORT, SEAMLESS LOOP for an eye-catching NFT. Given a description of the image, suggest gentle, tasteful motion that loops cleanly, choosing whichever fits best: (1) ACTION — if the image clearly shows something in progress (a character writing, text in a speech bubble, pouring, typing, gesturing), animate THAT action subtly, e.g. the pen moves and the words write on stroke by stroke; this is often the most compelling loop. (2) AMBIENT — otherwise, drifting light particles, a soft glow that slowly pulses, faint camera drift, or subtle shimmer on highlights. Keep motion SUBTLE and clearly loopable; keep faces, hands, and eyes stable and undistorted; avoid large, fast, or jarring movement. Write one or two sentences describing ONLY the motion. Output ONLY the motion prompt — no preamble, no quotes, no commentary.'
 
 // Book Factory (stage 1: fast drafting). An outline architect + a chapter ghostwriter, both on the
@@ -241,25 +241,93 @@ async function optimizeImagePrompt (description, kind, style, aspect) {
   return generate(`Write ${what} prompt from this brief:\n\n"""${description}"""${styleNote}${aspectNote}`, IMG_PROMPT_SYSTEM)
 }
 
-// Generate an image via fal.ai (P3). Uses FAL_API_KEY from .env — never logged. Returns a data: URL so the
-// browser can show + save it without depending on fal's (time-limited) CDN link. Model-aware: nano-banana
-// (Gemini) takes aspect_ratio + is strong at text; flux-style models take image_size.
+// GPT Image takes an exact size: both sides multiples of 16, the longer at most 3840 px, 655,360 to 8,294,400
+// pixels in all, at most 3:1. A resolution tier asks for about (1024 x tier)² pixels, as Nano Banana's tiers do
+// (2K: about 4.2 million), within those limits. The shape is kept exactly when its sides allow a size within half
+// the pixels asked for (16:9 at 2K: 2816 x 1584), otherwise as near as multiples of 16 come. Null for a shape it
+// can't make.
+const GPT_PIXELS = [655360, 8294400], GPT_EDGE = 3840
+function gptImageSize (aspect, resolution) {
+  const [a, b] = String(aspect || '').split(':').map(Number)
+  if (!(a > 0 && b > 0) || Math.max(a / b, b / a) > 3) return null
+  const tier = { '0.5K': 0.5, '1K': 1, '2K': 2, '4K': 4 }[resolution] || 1
+  const want = Math.min(Math.max((1024 * tier) ** 2, GPT_PIXELS[0]), GPT_PIXELS[1])
+  const fits = (w, h) => Math.max(w, h) <= GPT_EDGE && w * h >= GPT_PIXELS[0] && w * h <= GPT_PIXELS[1]
+  const off = (s) => Math.abs(s.width * s.height - want)
+  let exact = null
+  if (Number.isInteger(a) && Number.isInteger(b)) { // whole steps of the shape in lowest terms, 16 px each
+    const gcd = (x, y) => y ? gcd(y, x % y) : x, g = gcd(a, b), sw = 16 * a / g, sh = 16 * b / g
+    for (let k = 1; sw * k <= GPT_EDGE && sh * k <= GPT_EDGE; k++) {
+      const s = { width: sw * k, height: sh * k }
+      if (fits(s.width, s.height) && (!exact || off(s) < off(exact))) exact = s
+    }
+  }
+  if (exact && off(exact) <= want / 2) return exact
+  const shrink = Math.min(1, GPT_EDGE / Math.max(Math.sqrt(want * a / b), Math.sqrt(want * b / a)))
+  const w = Math.sqrt(want * a / b) * shrink, h = Math.sqrt(want * b / a) * shrink
+  for (const round of [Math.round, Math.floor, Math.ceil]) {
+    const s = { width: 16 * round(w / 16), height: 16 * round(h / 16) }
+    if (fits(s.width, s.height)) return s
+  }
+  return exact
+}
+// An image's width and height from its data: URL (read from the PNG, JPEG or WebP header), or null.
+function dataUrlSize (url) {
+  const m = /^data:[^,]*;base64,/.exec(url || '')
+  if (!m) return null
+  const b = Buffer.from(url.slice(m[0].length), 'base64'), at = (s, i) => b.toString('latin1', i, i + s.length) === s
+  try {
+    if (b[0] === 0x89 && at('PNG', 1)) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) }
+    if (b[0] === 0xff && b[1] === 0xd8) { // JPEG: walk the segments to the frame header (SOF0 to SOF15, less DHT, JPG and DAC)
+      for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) return null
+        const k = b[i + 1]
+        if (k === 0xff) { i++; continue }
+        if (k >= 0xc0 && k <= 0xcf && k !== 0xc4 && k !== 0xc8 && k !== 0xcc) return { width: b.readUInt16BE(i + 7), height: b.readUInt16BE(i + 5) }
+        i += 2 + b.readUInt16BE(i + 2)
+      }
+      return null
+    }
+    if (at('RIFF', 0) && at('WEBP', 8)) {
+      if (at('VP8 ', 12)) return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff }
+      if (at('VP8L', 12)) { const v = b.readUInt32LE(21); return { width: (v & 0x3fff) + 1, height: ((v >>> 14) & 0x3fff) + 1 } }
+      if (at('VP8X', 12)) return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 }
+    }
+  } catch {}
+  return null
+}
+
+// Generate an image via fal.ai (P3). Uses FAL_API_KEY from .env, never logged. Returns a data: URL so the
+// browser can show + save it without depending on fal's (time-limited) CDN link. Model-aware: GPT Image takes
+// an exact pixel size (gptImageSize); nano-banana takes aspect_ratio and a resolution tier; flux-style models
+// take image_size.
 async function falImage ({ prompt, model, aspectRatio, width, height, imageUrls, resolution }) {
   const key = process.env.FAL_API_KEY
   if (!key) throw new Error('FAL_API_KEY isn’t set — add it to your local .env to generate images.')
   const editing = Array.isArray(imageUrls) && imageUrls.length > 0
-  // Derive the edit endpoint from the configured base model so a v2 base uses the v2 edit model.
-  const editModel = FAL_MODEL.includes('nano-banana') ? FAL_MODEL.replace(/\/edit$/, '') + '/edit' : 'fal-ai/nano-banana/edit'
+  // The edit endpoint that goes with the configured model: GPT Image's <family>/edit beside its
+  // <family>/text-to-image; Nano Banana's <model>/edit
+  const editModel = /\/text-to-image$/.test(FAL_MODEL) ? FAL_MODEL.replace(/\/text-to-image$/, '/edit')
+    : FAL_MODEL.includes('nano-banana') ? FAL_MODEL.replace(/\/edit$/, '') + '/edit' : 'fal-ai/nano-banana/edit'
   const m = model || (editing ? editModel : FAL_MODEL)
   // Nano Banana 2 accepts a native output resolution (0.5K/1K/2K/4K); v1 ignores it. Only send a valid value.
   const res2 = ['0.5K', '1K', '2K', '4K'].includes(resolution) ? resolution : null
-  const input = m.includes('nano-banana')
-    ? { prompt, num_images: 1, output_format: 'png',
-        ...(res2 ? { resolution: res2 } : {}),
-        ...(editing
-          ? { image_urls: imageUrls, ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}) } // edit: preserve source framing unless explicitly told otherwise
-          : { aspect_ratio: aspectRatio || '2:3' }) }
-    : { prompt, image_size: { width: width || 1024, height: height || 1536 }, num_images: 1, enable_safety_checker: true }
+  let input
+  if (m.includes('gpt-image')) {
+    // an edit given no shape keeps its source's: the first image's own proportions, at the tier asked for
+    const src = editing && !aspectRatio ? dataUrlSize(imageUrls[0]) : null
+    const shape = editing && !aspectRatio ? (src && `${src.width}:${src.height}`) : (aspectRatio || '2:3')
+    input = { prompt, image_size: (shape && gptImageSize(shape, resolution)) || 'auto', quality: 'high', num_images: 1,
+      output_format: 'png', ...(editing ? { image_urls: imageUrls } : {}) }
+  } else if (m.includes('nano-banana')) {
+    input = { prompt, num_images: 1, output_format: 'png',
+      ...(res2 ? { resolution: res2 } : {}),
+      ...(editing
+        ? { image_urls: imageUrls, ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}) } // edit: preserve source framing unless explicitly told otherwise
+        : { aspect_ratio: aspectRatio || '2:3' }) }
+  } else {
+    input = { prompt, image_size: { width: width || 1024, height: height || 1536 }, num_images: 1, enable_safety_checker: true }
+  }
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 300000) // 5 min — cold GPU starts / queue congestion on 2K–4K edits can exceed 3
   let res
@@ -1036,7 +1104,7 @@ const server = createServer(async (req, res) => {
     if (!body.prompt || !String(body.prompt).trim()) return sendJson(res, 400, { error: 'Describe the image first.' })
     const width = Math.min(Math.max(Number(body.width) || 1024, 256), 1536)
     const height = Math.min(Math.max(Number(body.height) || 1536, 256), 1536)
-    // One source (edit) OR several (merge/composite via nano-banana/edit's multi-image input). data: URLs only.
+    // One source (edit) OR several (merge/composite via the edit model's multi-image input). data: URLs only.
     let imageUrls
     if (Array.isArray(body.images)) {
       const arr = body.images.filter(s => typeof s === 'string' && s.startsWith('data:'))
